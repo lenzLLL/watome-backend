@@ -323,7 +323,7 @@ export const createProperty = async (req, res) => {
         data.isVisible = willBeVisible
         data.userId = req.user.userId
         const prop = await prisma.property.create({ data })
-        return res.status(201).json(prop)
+        return res.status(201).json(serializeProperty(prop))
     } catch (err) {
         console.error(err)
         return res.status(500).json({ error: "Internal Server Error" })

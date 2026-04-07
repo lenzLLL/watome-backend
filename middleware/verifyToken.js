@@ -23,6 +23,10 @@ export const verifyToken = (req, res, next) => {
         }
     }
 
+    if (token === 'null' || token === 'undefined' || token?.trim() === '') {
+        token = undefined;
+    }
+
     if (!token) {
         console.log('VerifyToken - No token provided');
         return res.status(401).json({ error: "No token provided" });
@@ -64,6 +68,10 @@ export const optionalAuth = (req, res, next) => {
             token = decodeURIComponent(match[1]);
             console.log('OptionalAuth - Token extracted from Cookie header');
         }
+    }
+
+    if (token === 'null' || token === 'undefined' || token?.trim() === '') {
+        token = undefined;
     }
 
     if (token) {
