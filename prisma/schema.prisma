@@ -1,284 +1,263 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
 generator client {
   provider = "prisma-client-js"
 }
 
-// datasource db {
-//   provider = "postgresql"
-//   url      = env("DATABASE_URL")
-// }
-
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL") // uses connection pooling
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  PROJECT_MANAGER
+  SITE_MANAGER
+  ACCOUNTANT
+  EXPERT
+  WORKER
+  TENANT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+}
+
+enum ExpenseStatus {
+  PENDING
+  NEEDS_INFO
+  APPROVED
+  REJECTED
+}
+
+enum TransferStatus {
+  SENT
+  RECEIVED
+  DISPUTED
+}
+
+enum OrderStatus {
+  ORDERED
+  CONFIRMED
+  DELIVERED
+  RECEIVED
+  DISCREPANCY
+}
+
+enum StageStatus {
+  UPCOMING
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
 }
 
 model User {
-  id                  String              @id @default(uuid())
-  categoryAccount     EnumCategoryAccount @default(CUSTOMER)
-  firstname           String
-  phone               String?             @unique
-  desc                String?
-  agence              String?
-  lastname            String
-  email               String              @unique
-  password            String
-  address             String?
-  city                String?
-  country             String?
-  profilePicture      String?
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  isActive            Boolean             @default(false)
-  activationToken     String?             @unique
-  passwordResetToken  String?             @unique
-  passwordResetExpiry DateTime?
-
-  // Agent-specific fields
-  languages           String[]            @default([])
-  experience          String?
-  salesCount          Int                 @default(0)
-  specialties         String[]            @default([])
-  bio                 String?
-
-  planSubscriptionId  String?
-  subscription        PlanSubscription?   @relation(fields: [planSubscriptionId], references: [id], onDelete: SetNull)
-  properties          Property[]
-  missionsRequested   Mission[]           @relation("UserMissions")
-  missionsAssigned    Mission[]           @relation("AgentMissions")
-  bookings            Booking[]
-  favorites           Favorite[]
-  subscriptionHistory SubscriptionHistory[]
-
-  // Reviews written by this user as customer
-  reviews             AgentReview[]        @relation("UserReviews")
-  // Reviews received as agent
-  agentReviews        AgentReview[]        @relation("AgentReviews")
-}
-
-enum EnumCategoryAccount {
-  AGENT
-  AGENCE
-  ADMIN
-  CUSTOMER
-}
-
-model PlanSubscription {
-  id                     String   @id @default(uuid())
-  name                   String
-  price                  Float
-  monthDuration          Int
-  infos                  String[]
-  visiblePropertiesLimit Int      @default(5)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
-  users                  User[]
-  subscriptions          UserSubscription[]
-  subscriptionHistory    SubscriptionHistory[]
-}
-
-model UserSubscription {
-  id                String         @id @default(uuid())
-  userId            String         @unique
-  planId            String
-  startDate         DateTime       @default(now())
-  endDate           DateTime
-  paymentMethod     String?
-  amount            Float
-  status            String         @default("ACTIVE")
+  id                String         @id @default(cuid())
+  firebaseUid       String         @unique
+  email             String?        @unique
+  phone             String?        @unique
+  name              String         @default("Membre")
+  photoUrl          String?
   createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  plan              PlanSubscription @relation(fields: [planId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([planId])
+  memberships       Membership[]
+  tasks             Task[]         @relation("TaskAssignee")
+  expenses          Expense[]      @relation("ExpenseCreator")
+  reviews           Expense[]      @relation("ExpenseReviewer")
+  reports           DailyReport[]
+  transfers         FundTransfer[] @relation("TransferSender")
+  receivedTransfers FundTransfer[] @relation("TransferReceiver")
+  auditEvents       AuditEvent[]
+  listings          Listing[]
 }
 
-model SubscriptionHistory {
-  id                String         @id @default(uuid())
-  userId            String
-  planId            String
-  action            SubscriptionAction
-  amount            Float
-  paymentMethod     String?
-  paymentStatus     PaymentStatus  @default(PENDING)
-  transactionId     String?
-  startDate         DateTime
-  endDate           DateTime
-  notes             String?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
-  
-  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan              PlanSubscription @relation(fields: [planId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([planId])
-  @@index([createdAt])
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  location    String?
+  budget      Int             @default(0)
+  currency    String          @default("XAF")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  memberships Membership[]
+  tasks       Task[]
+  reports     DailyReport[]
+  expenses    Expense[]
+  transfers   FundTransfer[]
+  orders      MaterialOrder[]
+  stages      ProjectStage[]
+  stock       StockItem[]
+  auditEvents AuditEvent[]
 }
 
-enum SubscriptionAction {
-  SUBSCRIBE
-  RENEW
-  UPGRADE
-  DOWNGRADE
-  CANCEL
-  EXPIRE
-}
-
-enum PaymentStatus {
-  PENDING
-  COMPLETED
-  FAILED
-  REFUNDED
-}
-
-model Property {
-  id                String            @id @default(uuid())
-  title             String
-  description       String
-  price             Float
-  type              EnumTypeProperty
-  category          EnumApartmentType
-  isSale            Boolean           @default(false)
-  isVisible         Boolean           @default(true)
-  location          String
-  images            String[]
-  address           String
-  longitude         Float
-  latitude          Float
-  chambres          Int
-  sallesDeBain      Int
-  salon             Int
-  surface           Float
-  isWifi            Boolean           @default(false)
-  isParking         Boolean           @default(false)
-  isClimatisation   Boolean           @default(false)
-  isPiscine         Boolean           @default(false)
-  isGarden          Boolean           @default(false)
-  isAscenseur       Boolean           @default(false)
-  isAnimauxAcceptes Boolean           @default(false)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-
-  userId   String
-  views    BigInt       @default(0)
-  desc     String?
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bookings Booking[]
-  favorites Favorite[]
-
-  @@index([price])
-  @@index([location])
-  @@index([longitude, latitude])
-}
-
-model Booking {
-  id         String        @id @default(uuid())
-  startDate  DateTime
-  endDate    DateTime?
-  status     BookingStatus @default(PENDING)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-  price      Decimal       @db.Decimal(10, 2)
-  customerId String
-  propertyId String
-  customer   User          @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  property   Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-
-  // Reviews associated with this booking
-  reviews    AgentReview[]
-
-  @@index([customerId, propertyId])
-}
-
-enum EnumTypeProperty {
-  RENT
-  SALE
-}
-
-enum EnumApartmentType {
-  APPARTEMENT
-  VILLA
-  MAISON
-  CHAMBRE
-  TERRAIN
-  DUPLEX
-  MEUBLE
-}
-
-model Mission {
-  id            String            @id @default(uuid())
-  userId        String?
-  user          User?              @relation("UserMissions", fields: [userId], references: [id], onDelete: Cascade)
-  agentId       String?
-  agent         User?             @relation("AgentMissions", fields: [agentId], references: [id], onDelete: Cascade)
-  // when an agent accepts the mission
-  agentMessage  String?
-  acceptedAt    DateTime?
-  // location details – address plus optional city/country for filtering and display
-  address       String
-  city          String
-  country       String
-  // customer contact info (required if not logged in)
-  customerEmail String?
-  customerPhone String?
-  customerName  String?
-  minPrice      Float
-  maxPrice      Float
-  apartmentType EnumApartmentType
-  description   String
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-
-  @@index([userId])
-  @@index([agentId])
-}
-
-enum BookingStatus {
-  PENDING
-  CONFIRMED
-  CANCELLED
-}
-
-model WaitlistEntry {
-  id        String   @id @default(uuid())
-  email     String   @unique
+model Membership {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      Role
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId, active])
 }
 
-model Favorite {
-  id         String   @id @default(uuid())
-  userId     String
-  propertyId String
-  createdAt  DateTime @default(now())
-  
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  
-  @@unique([userId, propertyId])
-  @@index([userId])
-  @@index([propertyId])
+model Task {
+  id          String     @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  status      TaskStatus @default(TODO)
+  dueAt       DateTime?
+  blockedBy   String?
+  assigneeId  String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee    User?      @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, dueAt])
 }
 
-model AgentReview {
-  id          String   @id @default(uuid())
-  reviewerId  String
-  agentId     String
-  bookingId   String?
-  rating      Int
-  comment     String?
+model DailyReport {
+  id        String   @id @default(cuid())
+  projectId String
+  authorId  String
+  summary   String
+  blockers  String[] @default([])
+  photos    String[] @default([])
+  workforce Int      @default(0)
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+}
+
+model Expense {
+  id         String        @id @default(cuid())
+  projectId  String
+  creatorId  String
+  reviewerId String?
+  title      String
+  amount     Int
+  supplier   String?
+  receiptUrl String?
+  status     ExpenseStatus @default(PENDING)
+  reviewNote String?
+  createdAt  DateTime      @default(now())
+  reviewedAt DateTime?
+  project    Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator    User          @relation("ExpenseCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  reviewer   User?         @relation("ExpenseReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, createdAt])
+}
+
+model FundTransfer {
+  id          String         @id @default(cuid())
+  projectId   String
+  senderId    String
+  receiverId  String?
+  amount      Int
+  channel     String
+  reference   String?
+  note        String?
+  status      TransferStatus @default(SENT)
+  createdAt   DateTime       @default(now())
+  confirmedAt DateTime?
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sender      User           @relation("TransferSender", fields: [senderId], references: [id], onDelete: Restrict)
+  receiver    User?          @relation("TransferReceiver", fields: [receiverId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, createdAt])
+}
+
+model MaterialOrder {
+  id          String      @id @default(cuid())
+  projectId   String
+  title       String
+  supplier    String
+  amount      Int
+  quantity    Int?
+  expectedAt  DateTime?
+  status      OrderStatus @default(ORDERED)
+  discrepancy String?
+  receivedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, status])
+}
+
+model ProjectStage {
+  id         String       @id @default(cuid())
+  projectId  String
+  name       String
+  position   Int
+  progress   Int          @default(0)
+  status     StageStatus  @default(UPCOMING)
+  planStatus ReviewStatus @default(PENDING)
+  planNote   String?
+  updatedAt  DateTime     @updatedAt
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, position])
+}
+
+model StockItem {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  quantity  Int      @default(0)
+  unit      String
+  minStock  Int      @default(0)
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  projectId String
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+}
+
+model Listing {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String
+  description String
+  location    String
+  price       Int
+  sale        Boolean  @default(true)
+  kind        Int      @default(0)
+  videoKey    String
+  coverKey    String?
+  active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  reviewer    User     @relation("UserReviews", fields: [reviewerId], references: [id], onDelete: Cascade)
-  agent       User     @relation("AgentReviews", fields: [agentId], references: [id], onDelete: Cascade)
-  booking     Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
-
-  @@index([agentId])
-  @@index([reviewerId])
-  @@index([bookingId])
-  @@unique([reviewerId, agentId])
+  @@index([active, createdAt])
+  @@index([ownerId, createdAt])
 }
-
