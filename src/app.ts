@@ -11,6 +11,7 @@ import { listingsRouter } from './modules/listings/router.js';
 import { errorHandler, notFound } from './common/middleware/errors.js';
 
 export const app = express();
+export default app;
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cors({ origin(origin, callback) { if (!origin || env.appOrigins.includes(origin)) callback(null, true); else callback(new Error('CORS origin denied')); }, credentials: false, maxAge: 86400 }));
