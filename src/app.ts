@@ -9,11 +9,15 @@ import { uploadsRouter } from './modules/uploads/router.js';
 import { listingUploadsRouter } from './modules/uploads/listing-router.js';
 import { listingsRouter } from './modules/listings/router.js';
 import { errorHandler, notFound } from './common/middleware/errors.js';
+import type { RequestHandler } from 'express';
 
 export const app = express();
 export default app;
 app.disable('x-powered-by');
-app.use(helmet());
+// Helmet's conditional ESM/CommonJS typings are exposed as a module namespace
+// by some TypeScript NodeNext builds, even though the ESM default export is callable.
+const createHelmetMiddleware = helmet as unknown as () => RequestHandler;
+app.use(createHelmetMiddleware());
 app.use(cors({ origin(origin, callback) { if (!origin || env.appOrigins.includes(origin)) callback(null, true); else callback(new Error('CORS origin denied')); }, credentials: false, maxAge: 86400 }));
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: 'draft-8', legacyHeaders: false }));
