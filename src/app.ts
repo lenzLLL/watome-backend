@@ -13,6 +13,7 @@ import type { RequestHandler } from 'express';
 
 export const app = express();
 export default app;
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 // Helmet's conditional ESM/CommonJS typings are exposed as a module namespace
 // by some TypeScript NodeNext builds, even though the ESM default export is callable.
