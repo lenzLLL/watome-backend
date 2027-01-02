@@ -12,7 +12,9 @@
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy"
+    "prisma:deploy": "prisma migrate deploy",
+    "test": "vitest run",
+    "migration:new": "node scripts/make-migration.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1199.0",
@@ -31,8 +33,12 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^24.1.0",
+    "@types/supertest": "^6.0.3",
+    "embedded-postgres": "^17.12.0-beta.19",
     "prisma": "^6.19.0",
+    "supertest": "^7.1.4",
     "tsx": "^4.20.3",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ---------------------------------------------------------------------------
+// Roles and states
+// ---------------------------------------------------------------------------
+
 enum Role {
   OWNER
   ADMIN
@@ -16,6 +20,20 @@ enum Role {
   EXPERT
   WORKER
   TENANT
+  GUEST
+}
+
+/// What a person said they do with Watome when signing up (several possible).
+enum UserProfile {
+  BUILDER
+  SITE_MANAGER
+  COMPANY
+  SITE_CHIEF
+  EXPERT
+  LANDLORD
+  TENANT
+  SEEKER
+  ARTISAN
 }
 
 enum TaskStatus {
@@ -59,53 +77,366 @@ enum ReviewStatus {
   CHANGES_REQUESTED
 }
 
-model User {
-  id                String         @id @default(cuid())
-  firebaseUid       String         @unique
-  email             String?        @unique
-  phone             String?        @unique
-  name              String         @default("Membre")
-  photoUrl          String?
-  createdAt         DateTime       @default(now())
-  memberships       Membership[]
-  tasks             Task[]         @relation("TaskAssignee")
-  expenses          Expense[]      @relation("ExpenseCreator")
-  reviews           Expense[]      @relation("ExpenseReviewer")
-  reports           DailyReport[]
-  transfers         FundTransfer[] @relation("TransferSender")
-  receivedTransfers FundTransfer[] @relation("TransferReceiver")
-  auditEvents       AuditEvent[]
-  listings          Listing[]
+enum OrgKind {
+  COMPANY
+  EXPERT_FIRM
 }
 
-model Project {
-  id          String          @id @default(cuid())
+enum OrgRole {
+  ADMIN
+  PROJECT_MANAGER
+  ACCOUNTANT
+  MEMBER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  DONE
+  ARCHIVED
+}
+
+enum InvitationKind {
+  PROJECT
+  ORGANISATION
+  TENANCY
+}
+
+enum FundRequestStatus {
+  PENDING
+  SENT
+  REFUSED
+}
+
+enum WorkerKind {
+  LEAD
+  WORKER
+  SUBCONTRACTOR
+}
+
+enum Presence {
+  PRESENT
+  LATE
+  ABSENT
+  HALF_DAY
+}
+
+enum DocumentCategory {
+  PLAN
+  CONTRACT
+  PERMIT
+  REPORT
+  OTHER
+}
+
+enum CheckStatus {
+  PLANNED
+  DONE
+}
+
+enum CheckResult {
+  PENDING
+  OK
+  KO
+}
+
+enum ReserveStatus {
+  OPEN
+  IN_PROGRESS
+  LIFTED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  RECONCILED
+  HELD
+}
+
+enum NetworkKind {
+  ELECTRICITY
+  WATER
+  DRAINAGE
+}
+
+enum PropertyKind {
+  BUILDING
+  HOUSE
+  LAND
+  SHOP
+}
+
+enum PropertyRole {
+  OWNER
+  CO_OWNER
+  MANAGER
+}
+
+enum UnitKind {
+  APARTMENT
+  STUDIO
+  SHOP
+  HOUSE
+  ROOM
+}
+
+enum RentStatus {
+  DUE
+  PARTIAL
+  PAID
+}
+
+enum InspectionKind {
+  ENTRY
+  EXIT
+}
+
+enum MaintenanceStatus {
+  REPORTED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum MeterKind {
+  ELECTRICITY
+  WATER
+}
+
+enum DecisionStatus {
+  OPEN
+  APPROVED
+  REJECTED
+}
+
+enum VoteChoice {
+  FOR
+  AGAINST
+}
+
+enum IssueStatus {
+  OPEN
+  PLANNED
+  FIXED
+}
+
+enum ListingStatus {
+  ONLINE
+  PAUSED
+  SOLD
+  ARCHIVED
+}
+
+enum ListingContactKind {
+  CALL
+  WHATSAPP
+  VISIT
+}
+
+enum ServiceWhen {
+  URGENT
+  TODAY
+  WEEK
+  DATE
+}
+
+enum ServiceRequestStatus {
+  OPEN
+  ASSIGNED
+  DONE
+  CANCELLED
+}
+
+enum QuoteStatus {
+  SENT
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum JobStatus {
+  ESCROWED
+  EN_ROUTE
+  IN_PROGRESS
+  DONE
+  DISPUTED
+  RELEASED
+  REFUNDED
+}
+
+// ---------------------------------------------------------------------------
+// Accounts and organisations
+// ---------------------------------------------------------------------------
+
+model User {
+  id                 String               @id @default(cuid())
+  firebaseUid        String               @unique
+  email              String?              @unique
+  phone              String?              @unique
+  name               String               @default("Membre")
+  photoUrl           String?
+  city               String?
+  profiles           UserProfile[]        @default([])
+  createdAt          DateTime             @default(now())
+  memberships        Membership[]
+  tasks              Task[]               @relation("TaskAssignee")
+  expenses           Expense[]            @relation("ExpenseCreator")
+  reviews            Expense[]            @relation("ExpenseReviewer")
+  reports            DailyReport[]
+  transfers          FundTransfer[]       @relation("TransferSender")
+  receivedTransfers  FundTransfer[]       @relation("TransferReceiver")
+  auditEvents        AuditEvent[]
+  listings           Listing[]
+  orgMemberships     OrgMember[]
+  invitationsSent    Invitation[]         @relation("InvitationSender")
+  invitationsTaken   Invitation[]         @relation("InvitationAccepter")
+  photos             ProjectPhoto[]
+  fundRequests       FundRequest[]        @relation("FundRequester")
+  notifications      Notification[]
+  propertyRoles      PropertyMember[]
+  leases             Lease[]              @relation("LeaseTenant")
+  favorites          ListingFavorite[]
+  savedSearches      SavedSearch[]
+  listingContacts    ListingContact[]
+  artisanProfile     ArtisanProfile?
+  serviceRequests    ServiceRequest[]
+  clientJobs         ServiceJob[]         @relation("JobClient")
+  artisanReviews     ArtisanReview[]      @relation("ReviewAuthor")
+  reservesReported   Reserve[]            @relation("ReserveReporter")
+  maintenanceReports MaintenanceRequest[] @relation("MaintenanceReporter")
+  networkPhotos      NetworkPhoto[]
+  documentVersions   DocumentVersion[]
+}
+
+model Organisation {
+  id          String       @id @default(cuid())
   name        String
-  location    String?
-  budget      Int             @default(0)
-  currency    String          @default("XAF")
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  memberships Membership[]
-  tasks       Task[]
-  reports     DailyReport[]
-  expenses    Expense[]
-  transfers   FundTransfer[]
-  orders      MaterialOrder[]
-  stages      ProjectStage[]
-  stock       StockItem[]
-  auditEvents AuditEvent[]
+  kind        OrgKind      @default(COMPANY)
+  city        String?
+  createdAt   DateTime     @default(now())
+  members     OrgMember[]
+  projects    Project[]
+  invitations Invitation[]
+}
+
+model OrgMember {
+  id             String       @id @default(cuid())
+  organisationId String
+  userId         String
+  role           OrgRole
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organisationId, userId])
+  @@index([userId, active])
+}
+
+/// A link or a code that gives a role: on a site, in an organisation, or a tenancy.
+model Invitation {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  kind           InvitationKind
+  role           String
+  projectId      String?
+  organisationId String?
+  unitId         String?
+  phone          String?
+  email          String?
+  note           String?
+  invitedById    String
+  acceptedById   String?
+  acceptedAt     DateTime?
+  revokedAt      DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  project        Project?       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  organisation   Organisation?  @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  unit           Unit?          @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  invitedBy      User           @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  acceptedBy     User?          @relation("InvitationAccepter", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([organisationId])
+  @@index([unitId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  projectId String?
+  kind      String
+  title     String
+  body      String
+  entity    String?
+  entityId  String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Sites
+// ---------------------------------------------------------------------------
+
+model Project {
+  id             String           @id @default(cuid())
+  name           String
+  location       String?
+  budget         Int              @default(0)
+  currency       String           @default("XAF")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  description    String?
+  placeLabel     String?
+  latitude       Float?
+  longitude      Float?
+  status         ProjectStatus    @default(ACTIVE)
+  organisationId String?
+  coverKey       String?
+  organisation   Organisation?    @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  memberships    Membership[]
+  tasks          Task[]
+  reports        DailyReport[]
+  expenses       Expense[]
+  transfers      FundTransfer[]
+  orders         MaterialOrder[]
+  stages         ProjectStage[]
+  stock          StockItem[]
+  auditEvents    AuditEvent[]
+  invitations    Invitation[]
+  notifications  Notification[]
+  photos         ProjectPhoto[]
+  fundRequests   FundRequest[]
+  workers        Worker[]
+  attendanceDays AttendanceDay[]
+  documents      Document[]
+  qualityChecks  QualityCheck[]
+  reserves       Reserve[]
+  invoices       Invoice[]
+  payments       Payment[]
+  levels         BuildingLevel[]
+  networkPhotos  NetworkPhoto[]
+  land           LandInfo?
+  markers        BoundaryMarker[]
+  property       Property?
 }
 
 model Membership {
-  id        String   @id @default(cuid())
-  projectId String
-  userId    String
-  role      Role
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  projectId     String
+  userId        String
+  role          Role
+  active        Boolean  @default(true)
+  /// A guest (family, bank) sees the money only when the owner allowed it.
+  financeAccess Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId])
   @@index([userId, active])
@@ -178,6 +509,28 @@ model FundTransfer {
   project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
   sender      User           @relation("TransferSender", fields: [senderId], references: [id], onDelete: Restrict)
   receiver    User?          @relation("TransferReceiver", fields: [receiverId], references: [id], onDelete: SetNull)
+  fundRequest FundRequest?
+
+  @@index([projectId, status, createdAt])
+}
+
+/// The site manager asks the owner for money; the owner's answer is a transfer or a refusal.
+model FundRequest {
+  id           String            @id @default(cuid())
+  projectId    String
+  requesterId  String
+  amount       Int
+  reason       String
+  neededAt     DateTime?
+  status       FundRequestStatus @default(PENDING)
+  decidedById  String?
+  decisionNote String?
+  decidedAt    DateTime?
+  transferId   String?           @unique
+  createdAt    DateTime          @default(now())
+  project      Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requester    User              @relation("FundRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  transfer     FundTransfer?     @relation(fields: [transferId], references: [id], onDelete: SetNull)
 
   @@index([projectId, status, createdAt])
 }
@@ -242,22 +595,715 @@ model AuditEvent {
   @@index([projectId, createdAt])
 }
 
-model Listing {
-  id          String   @id @default(cuid())
-  ownerId     String
-  title       String
-  description String
-  location    String
-  price       Int
-  sale        Boolean  @default(true)
-  kind        Int      @default(0)
-  videoKey    String
-  coverKey    String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+/// A dated and placed photo of the site (the journal).
+model ProjectPhoto {
+  id        String   @id @default(cuid())
+  projectId String
+  authorId  String
+  key       String
+  caption   String?
+  stage     String?
+  latitude  Float?
+  longitude Float?
+  takenAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
-  @@index([active, createdAt])
+  @@index([projectId, takenAt])
+}
+
+/// The people working on the site without a Watome account.
+model Worker {
+  id        String            @id @default(cuid())
+  projectId String
+  name      String
+  trade     String
+  phone     String?
+  kind      WorkerKind        @default(WORKER)
+  dailyRate Int               @default(0)
+  active    Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  project   Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries   AttendanceEntry[]
+
+  @@index([projectId, active])
+}
+
+model AttendanceDay {
+  id            String            @id @default(cuid())
+  projectId     String
+  date          DateTime          @db.Date
+  validatedById String?
+  validatedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  project       Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries       AttendanceEntry[]
+
+  @@unique([projectId, date])
+}
+
+model AttendanceEntry {
+  id       String        @id @default(cuid())
+  dayId    String
+  workerId String
+  status   Presence
+  arrival  String?
+  note     String?
+  day      AttendanceDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  worker   Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@unique([dayId, workerId])
+}
+
+model Document {
+  id          String            @id @default(cuid())
+  projectId   String
+  title       String
+  category    DocumentCategory  @default(PLAN)
+  createdById String
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  project     Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions    DocumentVersion[]
+
+  @@index([projectId, category])
+}
+
+/// Each new version of a plan waits for the expert's review.
+model DocumentVersion {
+  id           String       @id @default(cuid())
+  documentId   String
+  number       Int
+  key          String
+  fileName     String
+  sizeBytes    Int
+  note         String?
+  authorId     String
+  reviewStatus ReviewStatus @default(PENDING)
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  document     Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, number])
+}
+
+model QualityCheck {
+  id          String             @id @default(cuid())
+  projectId   String
+  title       String
+  stage       String?
+  scheduledAt DateTime?
+  status      CheckStatus        @default(PLANNED)
+  createdById String
+  doneById    String?
+  doneAt      DateTime?
+  createdAt   DateTime           @default(now())
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  items       QualityCheckItem[]
+
+  @@index([projectId, status])
+}
+
+model QualityCheckItem {
+  id       String       @id @default(cuid())
+  checkId  String
+  position Int
+  label    String
+  result   CheckResult  @default(PENDING)
+  note     String?
+  photoKey String?
+  check    QualityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@unique([checkId, position])
+}
+
+model Reserve {
+  id           String        @id @default(cuid())
+  projectId    String
+  title        String
+  detail       String?
+  location     String?
+  /// 0 minor, 1 major, 2 blocking.
+  severity     Int           @default(1)
+  status       ReserveStatus @default(OPEN)
+  photoKey     String?
+  reportedById String
+  liftedById   String?
+  liftedAt     DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reportedBy   User          @relation("ReserveReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+
+  @@index([projectId, status])
+}
+
+model Invoice {
+  id          String        @id @default(cuid())
+  projectId   String
+  supplier    String
+  number      String?
+  amount      Int
+  dueAt       DateTime?
+  orderId     String?
+  fileKey     String?
+  status      InvoiceStatus @default(PENDING)
+  note        String?
+  createdById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  payments    Payment[]
+
+  @@index([projectId, status])
+}
+
+model Payment {
+  id           String   @id @default(cuid())
+  projectId    String
+  invoiceId    String?
+  payee        String
+  amount       Int
+  means        String
+  reference    String?
+  paidAt       DateTime @default(now())
+  recordedById String
+  createdAt    DateTime @default(now())
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  invoice      Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, paidAt])
+}
+
+// ---------------------------------------------------------------------------
+// The building and its land
+// ---------------------------------------------------------------------------
+
+model BuildingLevel {
+  id        String   @id @default(cuid())
+  projectId String
+  code      String
+  name      String
+  position  Int
+  note      String?
+  progress  Int      @default(0)
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  rooms     Room[]
+
+  @@unique([projectId, code])
+}
+
+model Room {
+  id       String         @id @default(cuid())
+  levelId  String
+  name     String
+  position Int
+  alert    Boolean        @default(false)
+  note     String?
+  level    BuildingLevel  @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  photos   NetworkPhoto[]
+
+  @@unique([levelId, name])
+}
+
+/// A photo of the pipes or cables before the wall is closed.
+model NetworkPhoto {
+  id        String      @id @default(cuid())
+  projectId String
+  roomId    String
+  kind      NetworkKind
+  key       String
+  note      String?
+  latitude  Float?
+  longitude Float?
+  takenAt   DateTime    @default(now())
+  authorId  String
+  createdAt DateTime    @default(now())
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  room      Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, kind])
+}
+
+model LandInfo {
+  projectId     String    @id
+  titleNumber   String?
+  titleVerified Boolean   @default(false)
+  areaM2        Int?
+  surveyor      String?
+  surveyedAt    DateTime?
+  note          String?
+  updatedAt     DateTime  @updatedAt
+  project       Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model BoundaryMarker {
+  id           String    @id @default(cuid())
+  projectId    String
+  label        String
+  latitude     Float?
+  longitude    Float?
+  recordedAt   DateTime?
+  recordedById String?
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, label])
+}
+
+// ---------------------------------------------------------------------------
+// Properties: buildings owned, rented, maintained
+// ---------------------------------------------------------------------------
+
+model Property {
+  id             String               @id @default(cuid())
+  name           String
+  kind           PropertyKind         @default(BUILDING)
+  placeLabel     String?
+  latitude       Float?
+  longitude      Float?
+  description    String?
+  /// The site it was built as, when the keys were handed over in Watome.
+  projectId      String?              @unique
+  estimatedValue Int?
+  valuedAt       DateTime?
+  coverKey       String?
+  createdById    String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  project        Project?             @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  members        PropertyMember[]
+  units          Unit[]
+  equipment      Equipment[]
+  maintenance    MaintenanceRequest[]
+  decisions      Decision[]
+  taxes          TaxPayment[]
+  issues         PropertyIssue[]
+  preventive     PreventiveTask[]
+  listings       Listing[]
+}
+
+model PropertyMember {
+  id         String       @id @default(cuid())
+  propertyId String
+  userId     String
+  role       PropertyRole
+  /// Share of a co-owner, in percent.
+  sharePct   Int?
+  createdAt  DateTime     @default(now())
+  property   Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, userId])
+  @@index([userId])
+}
+
+model Unit {
+  id            String               @id @default(cuid())
+  propertyId    String
+  code          String
+  name          String
+  level         String?
+  kind          UnitKind             @default(APARTMENT)
+  rent          Int                  @default(0)
+  charges       Int                  @default(0)
+  surfaceM2     Int?
+  createdAt     DateTime             @default(now())
+  property      Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  leases        Lease[]
+  inspections   Inspection[]
+  meterReadings MeterReading[]
+  maintenance   MaintenanceRequest[]
+  invitations   Invitation[]
+
+  @@unique([propertyId, code])
+}
+
+model Lease {
+  id           String       @id @default(cuid())
+  unitId       String
+  tenantUserId String?
+  tenantName   String
+  tenantPhone  String?
+  startsAt     DateTime
+  endsAt       DateTime?
+  rent         Int
+  deposit      Int          @default(0)
+  /// Day of the month the rent is due.
+  dueDay       Int          @default(5)
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  unit         Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  tenantUser   User?        @relation("LeaseTenant", fields: [tenantUserId], references: [id], onDelete: SetNull)
+  rents        RentCharge[]
+
+  @@index([unitId, active])
+  @@index([tenantUserId])
+}
+
+/// One month's rent of a lease, and how it was paid.
+model RentCharge {
+  id            String     @id @default(cuid())
+  leaseId       String
+  period        String
+  amount        Int
+  dueAt         DateTime
+  paidAmount    Int        @default(0)
+  status        RentStatus @default(DUE)
+  paidAt        DateTime?
+  means         String?
+  receiptNumber String?    @unique
+  reminderAt    DateTime?
+  createdAt     DateTime   @default(now())
+  lease         Lease      @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+
+  @@unique([leaseId, period])
+}
+
+model Inspection {
+  id             String         @id @default(cuid())
+  unitId         String
+  kind           InspectionKind
+  date           DateTime
+  /// [{ name, state (0 good, 1 worn, 2 damaged), note, photoKeys }]
+  rooms          Json
+  note           String?
+  tenantSignedAt DateTime?
+  createdById    String
+  createdAt      DateTime       @default(now())
+  unit           Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+}
+
+model Equipment {
+  id               String               @id @default(cuid())
+  propertyId       String
+  unitId           String?
+  name             String
+  kind             String
+  brand            String?
+  installedAt      DateTime?
+  serviceEveryDays Int?
+  lastServiceAt    DateTime?
+  nextServiceAt    DateTime?
+  note             String?
+  createdAt        DateTime             @default(now())
+  property         Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  maintenance      MaintenanceRequest[]
+  preventive       PreventiveTask[]
+}
+
+model MaintenanceRequest {
+  id               String            @id @default(cuid())
+  propertyId       String
+  unitId           String?
+  equipmentId      String?
+  title            String
+  detail           String?
+  urgent           Boolean           @default(false)
+  status           MaintenanceStatus @default(REPORTED)
+  photoKeys        String[]          @default([])
+  reportedById     String
+  assignee         String?
+  serviceRequestId String?           @unique
+  cost             Int?
+  doneAt           DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  property         Property          @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit             Unit?             @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  equipment        Equipment?        @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  reportedBy       User              @relation("MaintenanceReporter", fields: [reportedById], references: [id], onDelete: Restrict)
+
+  @@index([propertyId, status])
+}
+
+model MeterReading {
+  id           String    @id @default(cuid())
+  unitId       String
+  kind         MeterKind
+  value        Float
+  readAt       DateTime
+  photoKey     String?
+  amount       Int?
+  recordedById String
+  createdAt    DateTime  @default(now())
+  unit         Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@index([unitId, kind, readAt])
+}
+
+/// A decision the co-owners vote on.
+model Decision {
+  id          String         @id @default(cuid())
+  propertyId  String
+  title       String
+  detail      String?
+  amount      Int?
+  status      DecisionStatus @default(OPEN)
+  createdById String
+  closesAt    DateTime?
+  createdAt   DateTime       @default(now())
+  property    Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  votes       DecisionVote[]
+}
+
+model DecisionVote {
+  id         String     @id @default(cuid())
+  decisionId String
+  userId     String
+  choice     VoteChoice
+  createdAt  DateTime   @default(now())
+  decision   Decision   @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+
+  @@unique([decisionId, userId])
+}
+
+model TaxPayment {
+  id         String    @id @default(cuid())
+  propertyId String
+  kind       String
+  year       Int
+  amount     Int
+  dueAt      DateTime?
+  paidAt     DateTime?
+  reference  String?
+  createdAt  DateTime  @default(now())
+  property   Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, kind, year])
+}
+
+model PropertyIssue {
+  id          String      @id @default(cuid())
+  propertyId  String
+  title       String
+  detail      String?
+  severity    Int         @default(1)
+  status      IssueStatus @default(OPEN)
+  photoKey    String?
+  createdById String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model PreventiveTask {
+  id          String     @id @default(cuid())
+  propertyId  String
+  equipmentId String?
+  title       String
+  everyDays   Int
+  nextAt      DateTime
+  lastDoneAt  DateTime?
+  cost        Int?
+  createdAt   DateTime   @default(now())
+  property    Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  equipment   Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+}
+
+// ---------------------------------------------------------------------------
+// Listings: sale and rent
+// ---------------------------------------------------------------------------
+
+model Listing {
+  id            String            @id @default(cuid())
+  ownerId       String
+  title         String
+  description   String
+  location      String
+  price         Int
+  sale          Boolean           @default(true)
+  /// 0 house, 1 land, 2 flat or room, 3 shop.
+  kind          Int               @default(0)
+  videoKey      String?
+  coverKey      String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  photoKeys     String[]          @default([])
+  features      String[]          @default([])
+  surfaceM2     Int?
+  landM2        Int?
+  bedrooms      Int?
+  city          String?
+  latitude      Float?
+  longitude     Float?
+  propertyId    String?
+  unitId        String?
+  /// The site it was built as, when it was built with Watome.
+  projectId     String?
+  titleVerified Boolean           @default(false)
+  status        ListingStatus     @default(ONLINE)
+  views         Int               @default(0)
+  contacts      Int               @default(0)
+  visits        Int               @default(0)
+  owner         User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  property      Property?         @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  favorites     ListingFavorite[]
+  requests      ListingContact[]
+
+  @@index([status, createdAt])
   @@index([ownerId, createdAt])
+}
+
+model ListingFavorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
+
+/// A search the person wants to be told about.
+model SavedSearch {
+  id           String   @id @default(cuid())
+  userId       String
+  label        String
+  sale         Boolean?
+  kind         Int?
+  city         String?
+  maxPrice     Int?
+  verifiedOnly Boolean  @default(false)
+  lastSeenAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ListingContact {
+  id        String             @id @default(cuid())
+  listingId String
+  userId    String
+  kind      ListingContactKind
+  message   String?
+  visitAt   DateTime?
+  createdAt DateTime           @default(now())
+  listing   Listing            @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Services: craftsmen, requests, quotes, jobs paid through escrow
+// ---------------------------------------------------------------------------
+
+model ArtisanProfile {
+  id           String          @id @default(cuid())
+  userId       String          @unique
+  businessName String
+  trades       String[]
+  bio          String?
+  since        Int?
+  city         String
+  district     String?
+  phone        String?
+  /// Identity checked by Watome.
+  verified     Boolean         @default(false)
+  available    Boolean         @default(true)
+  replyMinutes Int?
+  /// [{ label, amount }]
+  prices       Json            @default("[]")
+  photoKeys    String[]        @default([])
+  rating       Float           @default(0)
+  reviewsCount Int             @default(0)
+  jobsCount    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quotes       ServiceQuote[]
+  jobs         ServiceJob[]
+  reviews      ArtisanReview[]
+
+  @@index([city])
+}
+
+model ServiceRequest {
+  id          String               @id @default(cuid())
+  clientId    String
+  trade       String
+  description String
+  photoKeys   String[]             @default([])
+  placeLabel  String
+  city        String?
+  latitude    Float?
+  longitude   Float?
+  when        ServiceWhen          @default(TODAY)
+  wantedAt    DateTime?
+  propertyId  String?
+  unitId      String?
+  projectId   String?
+  status      ServiceRequestStatus @default(OPEN)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  client      User                 @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  quotes      ServiceQuote[]
+  job         ServiceJob?
+
+  @@index([trade, status, createdAt])
+  @@index([clientId, createdAt])
+}
+
+model ServiceQuote {
+  id          String         @id @default(cuid())
+  requestId   String
+  artisanId   String
+  price       Int
+  availableAt DateTime?
+  note        String?
+  status      QuoteStatus    @default(SENT)
+  createdAt   DateTime       @default(now())
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  job         ServiceJob?
+
+  @@unique([requestId, artisanId])
+}
+
+/// The job of an accepted quote: the client's money waits in escrow until he confirms the end.
+model ServiceJob {
+  id          String         @id @default(cuid())
+  requestId   String         @unique
+  quoteId     String         @unique
+  artisanId   String
+  clientId    String
+  amount      Int
+  status      JobStatus      @default(ESCROWED)
+  escrowAt    DateTime       @default(now())
+  startedAt   DateTime?
+  doneAt      DateTime?
+  releasedAt  DateTime?
+  disputeNote String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quote       ServiceQuote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  client      User           @relation("JobClient", fields: [clientId], references: [id], onDelete: Cascade)
+  review      ArtisanReview?
+
+  @@index([artisanId, status])
+  @@index([clientId, status])
+}
+
+model ArtisanReview {
+  id        String         @id @default(cuid())
+  jobId     String         @unique
+  artisanId String
+  authorId  String
+  stars     Int
+  tags      String[]       @default([])
+  comment   String?
+  photoKey  String?
+  createdAt DateTime       @default(now())
+  job       ServiceJob     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  artisan   ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
+  author    User           @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
 }
